@@ -43,7 +43,7 @@ const MessageContainer = () => {
       </div>
 
       <Messages />
-      <SendInput />
+      <SendInput key={selectedUser._id} />
     </div>
   );
 };
