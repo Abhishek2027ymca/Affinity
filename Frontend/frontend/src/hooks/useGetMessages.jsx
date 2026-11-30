@@ -1,36 +1,44 @@
 import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import api from "../api";
-import { setMessages } from "../redux/messageSlice";
+import { mergeHistory } from "../redux/messageSlice";
+import { setAuthUser } from "../redux/userSlice";
 import { clearUnread } from "../redux/uiSlice";
+import toast from "react-hot-toast";
 
 // loads the conversation with the selected user whenever the selection changes
 const useGetMessages = () => {
-  const { selectedUser } = useSelector((store) => store.user);
+  const selectedId = useSelector((store) => store.user.selectedUser?._id);
+  const authUser = useSelector((store) => store.user.authUser);
   const dispatch = useDispatch();
-  const selectedId = selectedUser?._id;
+  const store = useStore();
 
   useEffect(() => {
-    if (!selectedId) return;
-    let cancelled = false; // ignore a slow response from a chat we already left
+    if (!selectedId || !authUser) return;
+    const request = new AbortController();
+    const isCurrentSession = () => !request.signal.aborted && store.getState().user.authUser === authUser;
 
-    dispatch(setMessages(null)); // show the loader instead of the previous chat
     dispatch(clearUnread(selectedId));
 
     api
-      .get(`/api/v1/message/${selectedId}`)
+      .get(`/api/v1/message/${selectedId}`, { signal: request.signal })
       .then((res) => {
-        if (!cancelled) dispatch(setMessages(res.data));
+        if (isCurrentSession()) {
+          dispatch(mergeHistory({ peerId: selectedId, messages: res.data }));
+        }
       })
       .catch((error) => {
-        console.log(error);
-        if (!cancelled) dispatch(setMessages([]));
+        if (!isCurrentSession()) return;
+        if (error.response?.status === 401) {
+          dispatch(setAuthUser(null));
+          return;
+        }
+        toast.error("Could not load message history.");
+        dispatch(mergeHistory({ peerId: selectedId, messages: [] }));
       });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedId, dispatch]);
+    return () => request.abort();
+  }, [selectedId, authUser, dispatch, store]);
 };
 
 export default useGetMessages;

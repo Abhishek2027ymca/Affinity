@@ -6,6 +6,7 @@ import uiReducer from "./uiSlice.js"
 
 import {
     persistReducer,
+    createMigrate,
     FLUSH,
     REHYDRATE,
     PAUSE,
@@ -17,9 +18,12 @@ import storage from 'redux-persist/lib/storage'
 
 const persistConfig = {
     key: 'root',
-    version: 1,
+    version: 2,
     storage,
-    blacklist: ['socket', 'ui']
+    blacklist: ['socket', 'ui', 'message'],
+    migrate: createMigrate({
+        2: ({ message, ...persisted }) => persisted,
+    }),
 
 }
 

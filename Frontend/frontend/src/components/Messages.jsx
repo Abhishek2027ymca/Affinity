@@ -6,8 +6,8 @@ import { formatDay } from "../utils/format";
 
 const Messages = () => {
   useGetMessages();
-  const { messages } = useSelector((store) => store.message);
   const { selectedUser } = useSelector((store) => store.user);
+  const messages = useSelector((store) => store.message.byPeer[selectedUser?._id]);
   const listRef = useRef(null);
 
   // keep the newest message in view
@@ -15,7 +15,7 @@ const Messages = () => {
     // scroll only the log itself (scrollIntoView would also move the page)
     const list = listRef.current;
     list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
-  }, [messages?.length]);
+  }, [selectedUser?._id, messages?.length]);
 
   let content;
   if (!messages) {

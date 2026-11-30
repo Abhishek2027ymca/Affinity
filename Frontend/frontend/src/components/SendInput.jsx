@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch, useStore } from "react-redux";
 import api from "../api";
 import { addMessage } from "../redux/messageSlice";
 import { errorMessage } from "../utils/format";
@@ -17,6 +17,7 @@ const SendInput = () => {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const dispatch = useDispatch();
+  const store = useStore();
   const { selectedUser, authUser } = useSelector((store) => store.user);
   const { socket } = useSelector((store) => store.socket);
   const typingTimer = useRef(null);
@@ -53,8 +54,10 @@ const SendInput = () => {
     stopTyping();
     try {
       const res = await api.post(`/api/v1/message/send/${selectedId}`, { message: text });
-      dispatch(addMessage(res.data.newMessage));
-      setMessage("");
+      if (store.getState().user.authUser === authUser) {
+        dispatch(addMessage({ peerId: selectedId, message: res.data.newMessage }));
+        setMessage((draft) => (draft === message ? "" : draft));
+      }
     } catch (error) {
       toast.error(errorMessage(error, "Message not sent"));
     } finally {
